@@ -7,17 +7,20 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='56' font-size='56'>🐾</text></svg>">
 <style>
   :root {
-    --bg: #0a0a0f;
-    --card: #14141f;
-    --accent: #a78bfa;
-    --accent2: #7c3aed;
-    --text: #e2e0e8;
-    --text2: #8888a0;
-    --gradient: linear-gradient(135deg, #a78bfa, #7c3aed, #6366f1);
+    --bg: #faf7f2;
+    --card: #ffffff;
+    --card-hover: #fef9f0;
+    --accent: #e07b5a;
+    --accent2: #c96a48;
+    --accent-soft: #fbe8dd;
+    --text: #3d2e28;
+    --text2: #8a7a70;
+    --border: #f0e8df;
+    --gradient: linear-gradient(135deg, #e07b5a, #e89a6b, #f0b888);
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   body {
-    font-family: -apple-system, 'Inter', 'Segoe UI', sans-serif;
+    font-family: -apple-system, 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
@@ -33,49 +36,52 @@
   .hero::before {
     content: '';
     position: absolute;
-    top: -200px; left: 50%;
+    top: -180px; left: 50%;
     transform: translateX(-50%);
-    width: 600px; height: 600px;
-    background: radial-gradient(circle, rgba(124,58,237,0.3) 0%, transparent 70%);
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(224,123,90,0.18) 0%, transparent 70%);
     pointer-events: none;
-  }
-  .hero h1 {
-    font-size: clamp(2.5rem, 6vw, 4.5rem);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 16px;
-    position: relative;
-  }
-  .hero .subtitle {
-    font-size: 1.15rem;
-    color: var(--text2);
-    max-width: 480px;
-    margin: 0 auto 40px;
-    line-height: 1.6;
   }
   .hero .badge {
     display: inline-block;
     padding: 6px 16px;
     border-radius: 20px;
-    background: rgba(124,58,237,0.15);
-    border: 1px solid rgba(124,58,237,0.3);
+    background: var(--accent-soft);
     font-size: 0.85rem;
-    color: var(--accent);
+    color: var(--accent2);
     margin-bottom: 24px;
+    font-weight: 500;
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .hero h1 span {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero .subtitle {
+    font-size: 1.1rem;
+    color: var(--text2);
+    max-width: 480px;
+    margin: 0 auto 40px;
+    line-height: 1.7;
   }
 
   /* ── Upload ───────────────────── */
   .upload-section {
     max-width: 600px;
-    margin: 0 auto 100px;
+    margin: 0 auto 90px;
     padding: 0 20px;
   }
   .upload-zone {
-    border: 2px dashed rgba(124,58,237,0.3);
+    border: 2px dashed var(--border);
     border-radius: 20px;
     padding: 60px 20px;
     text-align: center;
@@ -86,360 +92,301 @@
   }
   .upload-zone:hover {
     border-color: var(--accent);
-    background: rgba(124,58,237,0.05);
+    background: var(--card-hover);
   }
   .upload-zone.drag-over {
     border-color: var(--accent2);
-    background: rgba(124,58,237,0.1);
+    background: var(--accent-soft);
   }
-  .upload-zone .icon {
-    font-size: 3rem;
-    margin-bottom: 16px;
-  }
-  .upload-zone .hint {
-    color: var(--text2);
-    font-size: 0.9rem;
-    margin-top: 8px;
-  }
+  .upload-zone .icon { font-size: 3rem; margin-bottom: 16px; }
+  .upload-zone strong { color: var(--text); font-size: 1.05rem; }
+  .upload-zone .hint { color: var(--text2); font-size: 0.85rem; margin-top: 8px; }
   .upload-zone input { display: none; }
 
-  /* ── Preview ──────────────────── */
   .preview {
     display: none;
     text-align: center;
-    margin-top: 32px;
+    margin-top: 28px;
     padding: 24px;
     background: var(--card);
     border-radius: 16px;
+    border: 1px solid var(--border);
   }
   .preview.active { display: block; }
   .preview img {
-    max-width: 200px;
-    max-height: 200px;
+    max-width: 200px; max-height: 200px;
     border-radius: 12px;
-    border: 2px solid rgba(124,58,237,0.2);
+    border: 2px solid var(--border);
   }
-  .preview .fileName {
-    color: var(--text2);
-    font-size: 0.85rem;
-    margin-top: 8px;
+  .preview .fileName { color: var(--text2); font-size: 0.85rem; margin-top: 8px; }
+  .preview .status { margin-top: 12px; color: var(--text2); font-size: 0.85rem; }
+  .preview .status .dot {
+    display: inline-block; width: 8px; height: 8px;
+    border-radius: 50%; background: #e07b5a;
+    animation: pulse 1.5s infinite; margin-right: 6px;
+    vertical-align: middle;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; } 50% { opacity:0.3; }
   }
 
   /* ── Features ─────────────────── */
   .features {
-    max-width: 900px;
-    margin: 0 auto 100px;
-    padding: 0 20px;
+    max-width: 900px; margin: 0 auto 90px; padding: 0 20px;
   }
   .features h2 {
-    text-align: center;
-    font-size: 1.8rem;
-    margin-bottom: 48px;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    text-align: center; font-size: 1.5rem; margin-bottom: 40px;
+    color: var(--text); font-weight: 600;
   }
   .feature-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
   }
   .feature-card {
     background: var(--card);
-    border-radius: 16px;
-    padding: 32px 24px;
-    border: 1px solid rgba(255,255,255,0.04);
-    transition: transform 0.2s, border-color 0.2s;
+    border-radius: 14px;
+    padding: 28px 22px;
+    border: 1px solid var(--border);
+    transition: transform 0.2s, box-shadow 0.2s;
   }
   .feature-card:hover {
-    transform: translateY(-4px);
-    border-color: rgba(124,58,237,0.2);
+    transform: translateY(-3px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
   }
-  .feature-card .f-icon { font-size: 2rem; margin-bottom: 16px; }
-  .feature-card h3 {
-    font-size: 1.05rem;
-    margin-bottom: 8px;
-    color: var(--text);
-  }
-  .feature-card p {
-    font-size: 0.88rem;
-    color: var(--text2);
-    line-height: 1.5;
-  }
+  .feature-card .f-icon { font-size: 1.8rem; margin-bottom: 14px; }
+  .feature-card h3 { font-size: 1rem; margin-bottom: 6px; color: var(--text); }
+  .feature-card p { font-size: 0.88rem; color: var(--text2); line-height: 1.6; }
 
   /* ── Steps ────────────────────── */
   .steps {
-    max-width: 700px;
-    margin: 0 auto 100px;
-    padding: 0 20px;
+    max-width: 660px; margin: 0 auto 90px; padding: 0 20px;
   }
   .steps h2 {
-    text-align: center;
-    font-size: 1.8rem;
-    margin-bottom: 48px;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    text-align: center; font-size: 1.5rem; margin-bottom: 40px;
+    color: var(--text); font-weight: 600;
   }
-  .step-list { display: flex; flex-direction: column; gap: 32px; }
+  .step-list { display: flex; flex-direction: column; gap: 28px; }
   .step {
-    display: flex;
-    gap: 20px;
-    align-items: flex-start;
+    display: flex; gap: 18px; align-items: flex-start;
   }
   .step-num {
-    width: 44px; height: 44px;
-    border-radius: 12px;
-    background: var(--gradient);
+    width: 40px; height: 40px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent2);
     display: flex; align-items: center; justify-content: center;
-    font-weight: 700;
-    font-size: 1.1rem;
+    font-weight: 700; font-size: 1rem;
     flex-shrink: 0;
   }
-  .step-content h3 { font-size: 1rem; margin-bottom: 4px; }
+  .step-content h3 { font-size: 1rem; margin-bottom: 4px; color: var(--text); }
   .step-content p { font-size: 0.88rem; color: var(--text2); line-height: 1.5; }
 
   /* ── Pricing ──────────────────── */
   .pricing {
-    max-width: 800px;
-    margin: 0 auto 100px;
-    padding: 0 20px;
-    text-align: center;
+    max-width: 780px; margin: 0 auto 90px; padding: 0 20px; text-align: center;
   }
   .pricing h2 {
-    font-size: 1.8rem;
-    margin-bottom: 48px;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-size: 1.5rem; margin-bottom: 36px;
+    color: var(--text); font-weight: 600;
   }
   .price-cards {
-    display: flex;
-    gap: 24px;
-    justify-content: center;
-    flex-wrap: wrap;
+    display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;
   }
   .price-card {
     background: var(--card);
-    border-radius: 20px;
-    padding: 40px 32px;
-    border: 1px solid rgba(255,255,255,0.04);
-    flex: 1;
-    min-width: 220px;
-    max-width: 280px;
-    text-align: center;
-    transition: transform 0.2s, border-color 0.2s;
+    border-radius: 16px; padding: 36px 28px;
+    border: 1px solid var(--border);
+    flex: 1; min-width: 210px; max-width: 270px; text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s;
   }
   .price-card.featured {
-    border-color: rgba(124,58,237,0.4);
-    background: rgba(124,58,237,0.06);
-    transform: scale(1.03);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 20px rgba(224,123,90,0.12);
   }
-  .price-card h3 { font-size: 1.1rem; margin-bottom: 12px; }
+  .price-card h3 { font-size: 1.05rem; margin-bottom: 10px; color: var(--text); }
   .price-card .price {
-    font-size: 2.2rem;
-    font-weight: 800;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    margin-bottom: 16px;
+    font-size: 2rem; font-weight: 700;
+    color: var(--accent); margin-bottom: 14px;
   }
-  .price-card .price span { font-size: 1rem; font-weight: 400; }
+  .price-card .price span { font-size: 0.9rem; font-weight: 400; color: var(--text2); }
   .price-card ul {
-    list-style: none;
-    font-size: 0.88rem;
-    color: var(--text2);
-    line-height: 2;
-    margin-bottom: 24px;
+    list-style: none; font-size: 0.85rem; color: var(--text2);
+    line-height: 2.1; margin-bottom: 20px;
   }
   .btn {
-    display: inline-block;
-    padding: 12px 28px;
-    border-radius: 12px;
-    background: var(--gradient);
-    color: #fff;
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 0.95rem;
-    border: none;
-    cursor: pointer;
-    transition: opacity 0.2s;
+    display: inline-block; padding: 11px 26px; border-radius: 10px;
+    background: var(--accent); color: #fff;
+    text-decoration: none; font-weight: 600; font-size: 0.9rem;
+    border: none; cursor: pointer; transition: background 0.2s;
   }
-  .btn:hover { opacity: 0.9; }
+  .btn:hover { background: var(--accent2); }
   .btn-outline {
-    background: transparent;
-    border: 1px solid rgba(124,58,237,0.4);
+    background: transparent; border: 1.5px solid var(--accent);
     color: var(--accent);
   }
-
-  /* ── Footer ───────────────────── */
-  footer {
-    text-align: center;
-    padding: 40px 20px;
-    border-top: 1px solid rgba(255,255,255,0.04);
-    color: var(--text2);
-    font-size: 0.8rem;
-  }
-  footer a { color: var(--accent); text-decoration: none; }
+  .btn-outline:hover { background: var(--accent-soft); }
 
   /* ── Waitlist ─────────────────── */
   .waitlist {
-    max-width: 500px;
-    margin: 0 auto 100px;
-    padding: 0 20px;
-    text-align: center;
+    max-width: 480px; margin: 0 auto 90px; padding: 0 20px; text-align: center;
   }
   .waitlist h2 {
-    font-size: 1.8rem;
-    margin-bottom: 16px;
-    background: var(--gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    font-size: 1.5rem; margin-bottom: 12px; color: var(--text); font-weight: 600;
   }
-  .waitlist p {
-    color: var(--text2);
-    margin-bottom: 24px;
-    font-size: 0.95rem;
-  }
+  .waitlist p { color: var(--text2); margin-bottom: 22px; font-size: 0.92rem; }
   .waitlist-form {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
   }
   .waitlist-form input {
-    padding: 12px 18px;
-    border-radius: 12px;
-    border: 1px solid rgba(124,58,237,0.3);
-    background: var(--card);
-    color: var(--text);
-    font-size: 0.95rem;
-    min-width: 260px;
-    outline: none;
-    transition: border-color 0.2s;
+    padding: 11px 16px; border-radius: 10px;
+    border: 1.5px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 0.9rem; min-width: 250px;
+    outline: none; transition: border-color 0.2s;
   }
-  .waitlist-form input:focus {
-    border-color: var(--accent);
-  }
-  .waitlist-form .btn { min-width: 120px; }
+  .waitlist-form input:focus { border-color: var(--accent); }
+  .waitlist-form .btn { min-width: 110px; }
   .waitlist .thanks {
-    display: none;
-    color: var(--accent);
-    margin-top: 16px;
-    font-size: 0.95rem;
+    display: none; color: var(--accent); margin-top: 14px;
+    font-size: 0.9rem; font-weight: 500;
   }
   .waitlist .thanks.active { display: block; }
+
+  /* ── Footer ───────────────────── */
+  footer {
+    text-align: center; padding: 36px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--text2); font-size: 0.8rem;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
 </style>
 </head>
 <body>
 
-<!-- Hero -->
 <section class="hero">
-  <div class="badge">🐾 AI 驱动的桌面宠物</div>
-  <h1>PICO Pet</h1>
+  <div class="badge">🐾 让照片活起来</div>
+  <h1>你的宠物，<br>现在就在你<span>桌面上</span></h1>
   <p class="subtitle">
-    上传一张照片，AI 把它变成活生生的桌面小伙伴。<br>
-    不只是动画——它会呼吸、会眨眼、会有小情绪。
+    上传一张照片，AI 会把它变成一只会在你桌面上散步、眨眼、撒娇的小家伙。
+    不只是动画——它会呼吸、有小情绪、活在你的屏幕里。
   </p>
-  <a href="#waitlist" class="btn">🚀 抢先体验</a>
+  <a href="#waitlist" class="btn">🐱 抢先体验</a>
 </section>
 
-<!-- Upload Demo -->
 <section class="upload-section" id="try">
   <div class="upload-zone" id="uploadZone">
-    <div class="icon">🐱</div>
-    <strong>拖拽或点击上传宠物照片</strong>
+    <div class="icon">📸</div>
+    <strong>拖拽或点击上传一张照片</strong>
     <div class="hint">支持 JPG / PNG / WebP，最大 10MB</div>
     <input type="file" accept="image/*" id="fileInput">
   </div>
   <div class="preview" id="preview">
     <img id="previewImg" src="" alt="">
     <div class="fileName" id="fileName"></div>
-    <p style="margin-top:12px;color:var(--text2);font-size:0.85rem;">
-      ⚡ AI 正在生成你的专属桌宠...
-    </p>
+    <div class="status"><span class="dot"></span>AI 正在生成你的专属桌宠...</div>
   </div>
 </section>
 
-<!-- Features -->
 <section class="features">
-  <h2>为什么选 PICO Pet？</h2>
+  <h2>不只是动画，是真的活过来</h2>
   <div class="feature-grid">
     <div class="feature-card">
       <div class="f-icon">🖼️</div>
-      <h3>一张照片就够了</h3>
-      <p>不用画、不用建模。上传你的宠物照片，AI 自动识别并生成专属形象。</p>
+      <h3>一张照片就够</h3>
+      <p>不用画、不用建模。上传你家主子的照片，剩下的交给 AI。</p>
     </div>
     <div class="feature-card">
       <div class="f-icon">✨</div>
-      <h3>丝滑动作过渡</h3>
-      <p>AI 帧插值技术让每一个动作之间无缝衔接，不再有卡顿和跳帧。</p>
+      <h3>动作丝滑自然</h3>
+      <p>AI 帧插值技术让转身、跳跃、趴下都像真的一样流畅，没有生硬的卡顿。</p>
     </div>
     <div class="feature-card">
       <div class="f-icon">💻</div>
-      <h3>常驻桌面</h3>
-      <p>透明悬浮窗，不挡视线。拖到哪里它就在哪里，永远陪着你。</p>
+      <h3>常驻你的桌面</h3>
+      <p>透明悬浮窗，不挡视线。拖到哪里它就跟到哪里，像真的陪在你身边。</p>
     </div>
     <div class="feature-card">
       <div class="f-icon">🎭</div>
-      <h3>性格定制</h3>
-      <p>贪吃、傲娇、粘人、话痨... 选一个性格，你的桌宠就是独一无二的。</p>
+      <h3>每只都不一样</h3>
+      <p>贪吃、傲娇、粘人、爱撒娇——你可以给它设定独特的性格和习惯。</p>
     </div>
     <div class="feature-card">
-      <div class="f-icon">🔧</div>
-      <h3>持续更新</h3>
-      <p>新的动作、新的表情、新的互动方式——你的桌宠会不断进化。</p>
+      <div class="f-icon">🌱</div>
+      <h3>它会长大</h3>
+      <p>新的动作、新的表情、新的互动方式——你的桌宠在成长，每天都有小惊喜。</p>
     </div>
     <div class="feature-card">
       <div class="f-icon">🪟</div>
-      <h3>Windows 专属</h3>
-      <p>轻量打包，开机自启，不占资源。GTX 1050 就能流畅运行。</p>
+      <h3>轻巧不占地</h3>
+      <p>安装包不到 50MB，开机自启，安静地趴在角落。不打扰你，但一直都在。</p>
     </div>
   </div>
 </section>
 
-<!-- Steps -->
 <section class="steps">
-  <h2>三步拥有你的桌宠</h2>
+  <h2>三步，它就来陪你</h2>
   <div class="step-list">
     <div class="step">
       <div class="step-num">1</div>
       <div class="step-content">
-        <h3>上传照片</h3>
-        <p>拍一张你家主子最好看的照片，或者用手机里现有的。</p>
+        <h3>拍张照片</h3>
+        <p>选一张你家宝贝最好看的照片——或者直接用手机里存的。</p>
       </div>
     </div>
     <div class="step">
       <div class="step-num">2</div>
       <div class="step-content">
-        <h3>AI 生成</h3>
-        <p>我们会在几分钟内用 AI 生成你专属的桌面宠物动画包。</p>
+        <h3>AI 帮它活起来</h3>
+        <p>几分钟后，你会收到一套专属的桌面宠物动画包。</p>
       </div>
     </div>
     <div class="step">
       <div class="step-num">3</div>
       <div class="step-content">
-        <h3>下载安装</h3>
-        <p>下载 exe 安装包，双击启动。你的桌面小伙伴就出现了。</p>
+        <h3>把它带回家</h3>
+        <p>下载安装，双击打开——你的小东西就会出现在桌面上。</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Waitlist -->
+<section class="pricing">
+  <h2>带它回家</h2>
+  <div class="price-cards">
+    <div class="price-card">
+      <h3>🐣 基础版</h3>
+      <div class="price">¥29<span>/只</span></div>
+      <ul>
+        <li>1 个宠物形象</li>
+        <li>6 个基础动作</li>
+        <li>1 种性格设定</li>
+        <li>永久使用</li>
+      </ul>
+      <a href="#waitlist" class="btn btn-outline">预约</a>
+    </div>
+    <div class="price-card featured">
+      <h3>🐱 完整版</h3>
+      <div class="price">¥69<span>/只</span></div>
+      <ul>
+        <li>1 个宠物形象</li>
+        <li>12 个动作（含进阶）</li>
+        <li>3 种性格自由切换</li>
+        <li>持续更新新动作</li>
+        <li>永久使用</li>
+      </ul>
+      <a href="#waitlist" class="btn">预约</a>
+    </div>
+  </div>
+</section>
+
 <section class="waitlist" id="waitlist">
-  <h2>👋 抢先预约</h2>
-  <p>产品还在打磨中。留下邮箱，上线第一时间通知你。<br>前 100 名预约用户享受早鸟价。</p>
+  <h2>🐾 抢先拥有你的小东西</h2>
+  <p>产品还在打磨中。留下邮箱，上线第一时间通知你。<br>前 100 名预约用户享受 6 折早鸟价。</p>
   <div class="waitlist-form">
     <input type="email" id="emailInput" placeholder="your@email.com">
     <button class="btn" onclick="joinWaitlist()">预约</button>
   </div>
-  <div class="thanks" id="thanks">🎉 预约成功！我们会尽快通知你。</div>
+  <div class="thanks" id="thanks">🐱 收到啦！我们会第一时间通知你。</div>
 </section>
 
 <footer>
@@ -447,7 +394,6 @@
 </footer>
 
 <script>
-  // Upload
   const zone = document.getElementById('uploadZone');
   const input = document.getElementById('fileInput');
   const preview = document.getElementById('preview');
@@ -458,36 +404,29 @@
   zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
   zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
   zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('drag-over');
-    handleFile(e.dataTransfer.files[0]);
+    e.preventDefault(); zone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]);
   });
   input.addEventListener('change', e => handleFile(e.target.files[0]));
 
   function handleFile(file) {
     if (!file) return;
     if (!file.type.startsWith('image/')) { alert('请上传图片文件'); return; }
-    if (file.size > 10 * 1024 * 1024) { alert('文件不能超过 10MB'); return; }
-
-    const reader = new FileReader();
-    reader.onload = e => {
+    if (file.size > 10*1024*1024) { alert('图片不能超过 10MB'); return; }
+    const r = new FileReader();
+    r.onload = e => {
       previewImg.src = e.target.result;
       fileName.textContent = file.name;
       preview.classList.add('active');
-      zone.style.opacity = '0.5';
     };
-    reader.readAsDataURL(file);
+    r.readAsDataURL(file);
   }
 
-  // Waitlist
   function joinWaitlist() {
-    const email = document.getElementById('emailInput').value.trim();
-    if (!email || !email.includes('@')) { alert('请输入有效邮箱'); return; }
-    // TODO: send to backend
+    const e = document.getElementById('emailInput').value.trim();
+    if (!e || !e.includes('@')) { alert('请输入有效邮箱'); return; }
     document.getElementById('thanks').classList.add('active');
     document.getElementById('emailInput').disabled = true;
     document.querySelector('.waitlist-form .btn').disabled = true;
-    console.log('Waitlist:', email);
   }
 </script>
 </body>
