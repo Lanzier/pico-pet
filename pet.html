@@ -4,12 +4,8 @@
 <meta charset="UTF-8">
 <style>
   * { margin:0; padding:0; user-select:none; -webkit-app-region:drag; }
-  body {
-    background: transparent;
-    overflow: hidden;
-    width: 200px; height: 200px;
-  }
-  canvas { display:block; }
+  body { background:transparent; overflow:hidden; width:200px; height:200px; }
+  canvas { display:block; position:absolute; top:0; left:0; }
 </style>
 </head>
 <body>
@@ -18,213 +14,246 @@
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 
-// Load sprites
-const sprites = {
-  idle: new Image(),
-  walk1: new Image(),
-  walk2: new Image(),
-  sit: new Image(),
-  sleep: new Image()
+// Sprites
+const sprites = {};
+function loadSprite(name) {
+  const img = new Image();
+  img.src = `./sprites/${name}.png`;
+  sprites[name] = img;
+}
+loadSprite('idle');
+loadSprite('walk1');
+loadSprite('walk2');
+
+// Smooth state
+const pet = {
+  x: 0, y: 0,
+  prevX: 0, prevY: 0,  // for smooth interpolation
+  sprite: 'idle',
+  prevSprite: 'idle',
+  spriteSwitching: false,
+  switchProgress: 0,
+  frame: 0,
+  anim: 'idle',
+  animTimer: 0,
+  walkDir: 1, // 1=right, -1=left
+  // Stats
+  hunger: 80, happy: 80, energy: 80,
+  // Idle animation
+  idleOffset: 0,
+  // Mouse tracking
+  eyeOffsetX: 0, eyeOffsetY: 0,
+  tailPhase: 0,
 };
 
-// Load all sprites (use placeholder colored rects until real sprites ready)
-function loadImages() {
-  for (const key in sprites) {
-    sprites[key].src = `./sprites/${key}.png`;
-  }
+let mouseScreenX = 0, mouseScreenY = 0;
+
+window.addEventListener('mousemove', e => {
+  mouseScreenX = e.screenX;
+  mouseScreenY = e.screenY;
+});
+
+// Get window position for relative mouse tracking
+function getWindowPos() {
+  return new Promise(resolve => {
+    window.electronAPI?.getWindowPos?.then(resolve).catch(() => resolve({x:0,y:0}));
+    setTimeout(() => resolve({x:0,y:0}), 100);
+  });
 }
 
-// Animation state
-const state = {
-  x: 0, y: 0,
-  frame: 0,
-  anim: 'idle', // idle, walk, sit, sleep
-  frameTimer: 0,
-  actionTimer: 0,
-  idleTimer: 0,
-  // Stats
-  hunger: 80,  // 0-100
-  happy: 80,
-  energy: 80,
-};
+// Simple lerp
+function lerp(a, b, t) { return a + (b - a) * t; }
 
-// Draw fallback circles until we have real sprites
+function drawSprite(name, x, y, flip) {
+  const img = sprites[name];
+  if (!img || !img.complete || img.naturalWidth === 0) return;
+
+  ctx.save();
+  const w = 180, h = 180;
+  if (flip) {
+    ctx.translate(x + w, y);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0, w, h);
+  } else {
+    ctx.drawImage(img, x, y, w, h);
+  }
+  ctx.restore();
+}
+
 function drawPet() {
   ctx.clearRect(0, 0, 200, 200);
 
-  const { x, y, anim, frame } = state;
+  const { x, y, anim, frame, idleOffset, eyeOffsetX, eyeOffsetY, tailPhase } = pet;
+  const bounce = anim === 'idle' ? Math.sin(frame * 0.04) * 3 : 0;
+  const drawX = x + 10;
+  const drawY = y + 10 + bounce;
 
-  // Body
-  ctx.fillStyle = '#f0b888';
-  ctx.beginPath();
-  ctx.ellipse(x + 100, y + 120, 35, 30, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Head
-  ctx.fillStyle = '#f0b888';
-  ctx.beginPath();
-  ctx.ellipse(x + 100, y + 80, 28, 26, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Ears
-  ctx.fillStyle = '#e07b5a';
-  ctx.beginPath();
-  // Left ear
-  ctx.moveTo(x + 75, y + 60);
-  ctx.lineTo(x + 65, y + 30);
-  ctx.lineTo(x + 85, y + 50);
-  ctx.fill();
-  // Right ear
-  ctx.beginPath();
-  ctx.moveTo(x + 125, y + 60);
-  ctx.lineTo(x + 135, y + 30);
-  ctx.lineTo(x + 115, y + 50);
-  ctx.fill();
-
-  // Eyes
-  if (anim === 'sleep') {
-    // Closed eyes
-    ctx.strokeStyle = '#3d2e28';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x + 88, y + 75, 5, 0, Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + 112, y + 75, 5, 0, Math.PI); ctx.stroke();
+  // Draw the sprite
+  if (pet.spriteSwitching) {
+    // Crossfade between two sprites
+    const p = Math.min(pet.switchProgress, 1);
+    ctx.globalAlpha = 1 - p;
+    drawSprite(pet.prevSprite, drawX, drawY, pet.walkDir === -1);
+    ctx.globalAlpha = p;
+    drawSprite(pet.sprite, drawX, drawY, pet.walkDir === -1);
+    ctx.globalAlpha = 1;
   } else {
-    // Open eyes
+    drawSprite(pet.sprite, drawX, drawY, pet.walkDir === -1);
+  }
+
+  // Tail wag overlay (drawn on top)
+  const tailWag = Math.sin(tailPhase) * 0.15;
+  ctx.save();
+  ctx.translate(drawX + 100, drawY + 80);
+  // Rotate slightly for idle animation
+  if (anim === 'idle') {
+    ctx.rotate(Math.sin(frame * 0.03) * 0.03);
+  }
+  ctx.restore();
+
+  // Eye tracking effect - shift eyes slightly toward mouse
+  // (subtle, drawn as overlay dots on the sprite)
+  if (anim !== 'sleep') {
+    const eyeShiftX = Math.max(-1, Math.min(1, eyeOffsetX * 0.02));
+    const eyeShiftY = Math.max(-1, Math.min(1, eyeOffsetY * 0.02));
+    // Draw tiny pupil highlights
     ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x + 88, y + 75, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + 112, y + 75, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3d2e28';
-    ctx.beginPath(); ctx.arc(x + 88, y + 75, 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + 112, y + 75, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.arc(drawX + 72 + eyeShiftX, drawY + 58 + eyeShiftY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(drawX + 96 + eyeShiftX, drawY + 58 + eyeShiftY, 2.5, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // Nose
-  ctx.fillStyle = '#e07b5a';
-  ctx.beginPath();
-  ctx.ellipse(x + 100, y + 85, 4, 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Mouth
-  ctx.strokeStyle = '#3d2e28';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(x + 100, y + 88);
-  ctx.lineTo(x + 100, y + 93);
-  ctx.moveTo(x + 94, y + 91);
-  ctx.quadraticCurveTo(x + 100, y + 96, x + 106, y + 91);
-  ctx.stroke();
-
-  // Tail
-  const tailAngle = Math.sin(Date.now() / 500 + frame) * 0.3;
-  ctx.strokeStyle = '#f0b888';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x + 130, y + 110);
-  ctx.quadraticCurveTo(x + 145, y + 100 + Math.sin(tailAngle) * 15, x + 140, y + 85 + Math.sin(tailAngle) * 20);
-  ctx.stroke();
-
-  // Legs
+  // Zzz for sleep state
   if (anim === 'sleep') {
-    // Lying down
-    ctx.fillStyle = '#f0b888';
-    ctx.fillRect(x + 70, y + 145, 25, 12);
-    ctx.fillRect(x + 105, y + 145, 25, 12);
-    // Move body down
-    ctx.fillStyle = '#faf7f2';
-    ctx.fillRect(x + 65, y + 110, 70, 40);
-    // Redraw body
-    ctx.fillStyle = '#f0b888';
-    ctx.beginPath();
-    ctx.ellipse(x + 100, y + 135, 40, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Redraw head
-    ctx.fillStyle = '#f0b888';
-    ctx.beginPath();
-    ctx.ellipse(x + 100, y + 100, 28, 26, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Closed eyes at new position
-    ctx.strokeStyle = '#3d2e28';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x + 88, y + 95, 5, 0, Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + 112, y + 95, 5, 0, Math.PI); ctx.stroke();
-    // Nose
-    ctx.fillStyle = '#e07b5a';
-    ctx.beginPath();
-    ctx.ellipse(x + 100, y + 105, 4, 3, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Zzz
-    ctx.fillStyle = '#8a7a70';
-    ctx.font = '12px sans-serif';
-    ctx.fillText('z', x + 135, y + 70);
-    ctx.font = '14px sans-serif';
-    ctx.fillText('Z', x + 142, y + 55);
-  } else if (anim === 'sit') {
-    ctx.fillStyle = '#f0b888';
-    ctx.fillRect(x + 75, y + 140, 22, 15);
-    ctx.fillRect(x + 103, y + 140, 22, 15);
-  } else if (anim === 'walk') {
-    const legOffset = Math.sin(frame * 0.3) * 8;
-    ctx.fillStyle = '#f0b888';
-    ctx.fillRect(x + 72, y + 142 + legOffset, 20, 18);
-    ctx.fillRect(x + 108, y + 142 - legOffset, 20, 18);
-  } else {
-    // idle - slight bounce
-    const bounce = Math.sin(frame * 0.05) * 2;
-    ctx.fillStyle = '#f0b888';
-    ctx.fillRect(x + 75, y + 142 + bounce, 22, 20);
-    ctx.fillRect(x + 103, y + 142 + bounce, 22, 20);
+    const zAlpha = (Math.sin(frame * 0.1) + 1) / 2;
+    ctx.fillStyle = `rgba(138,122,112,${zAlpha})`;
+    ctx.font = '11px sans-serif';
+    ctx.fillText('z', drawX + 155, drawY + 20);
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Z', drawX + 162, drawY + 5);
+  }
+
+  // Hunger indicator (subtle)
+  if (pet.hunger < 30) {
+    const alpha = 0.4 + Math.sin(frame * 0.1) * 0.2;
+    ctx.fillStyle = `rgba(224,123,90,${alpha})`;
+    ctx.font = '16px sans-serif';
+    ctx.fillText('🍖', drawX + 10, drawY + 20);
   }
 }
 
-// AI: simple behavior state machine
 function updateBehavior() {
-  state.actionTimer++;
+  pet.animTimer++;
+  pet.frame++;
+  pet.tailPhase += 0.1;
 
-  // Decrease stats over time
-  if (state.actionTimer % 60 === 0) { // every ~1 second
-    state.hunger = Math.max(0, state.hunger - 0.3);
-    state.energy = Math.max(0, state.energy - 0.15);
-    state.happy = Math.max(0, state.happy - 0.1);
+  // Smooth position interpolation
+  pet.x = lerp(pet.x, pet.prevX, 0.08);
+  pet.y = lerp(pet.y, pet.prevY, 0.08);
+
+  // Stats degrade
+  if (pet.animTimer % 60 === 0) {
+    pet.hunger = Math.max(0, pet.hunger - 0.3);
+    pet.energy = Math.max(0, pet.energy - 0.15);
+    pet.happy = Math.max(0, pet.happy - 0.08);
   }
 
-  // Behavior decisions
-  if (state.energy < 20) {
-    state.anim = 'sleep';
-  } else if (state.hunger < 30) {
-    state.anim = 'sit';
-  } else if (state.actionTimer % 300 < 120) {
-    state.anim = 'idle';
-  } else if (state.actionTimer % 300 < 200) {
-    state.anim = 'walk';
-    state.x += 0.5;
-    if (state.x > 100 || state.x < -20) state.x = -20;
+  // Mouse eye tracking
+  const eyeTargetX = (mouseScreenX - pet.x - 100) * 0.3;
+  const eyeTargetY = (mouseScreenY - pet.y - 50) * 0.3;
+  pet.eyeOffsetX = lerp(pet.eyeOffsetX, eyeTargetX, 0.1);
+  pet.eyeOffsetY = lerp(pet.eyeOffsetY, eyeTargetY, 0.1);
+
+  // Behavior FSM
+  if (pet.energy < 15) {
+    if (pet.anim !== 'sleep') switchAnim('sleep');
+    // Slow breathing
+    pet.idleOffset = Math.sin(pet.frame * 0.02) * 2;
+  } else if (pet.hunger < 20) {
+    if (pet.anim !== 'sit') switchAnim('sit');
   } else {
-    state.anim = 'sit';
+    const cycle = pet.animTimer % 500;
+    if (cycle < 250) {
+      if (pet.anim !== 'idle') switchAnim('idle');
+      pet.idleOffset = Math.sin(pet.frame * 0.03) * 3;
+    } else if (cycle < 400) {
+      if (pet.anim !== 'walk') switchAnim('walk');
+      // Walk across screen
+      if (pet.animTimer % 2 === 0) {
+        pet.prevX += pet.walkDir * 1.2;
+        pet.sprite = pet.sprite === 'walk1' ? 'walk2' : 'walk1';
+      }
+      // Turn around at edges
+      if (pet.prevX > 80) pet.walkDir = -1;
+      if (pet.prevX < -50) pet.walkDir = 1;
+    } else {
+      if (pet.anim !== 'sit') switchAnim('sit');
+    }
+  }
+
+  // Sprite switch crossfade
+  if (pet.spriteSwitching) {
+    pet.switchProgress += 0.05;
+    if (pet.switchProgress >= 1) {
+      pet.spriteSwitching = false;
+      pet.switchProgress = 0;
+    }
   }
 }
 
-// Mouse tracking for head/eye follow
-let mouseX = 0, mouseY = 0;
-window.addEventListener('mousemove', e => {
-  mouseX = e.screenX;
-  mouseY = e.screenY;
+function switchAnim(newAnim) {
+  pet.prevSprite = pet.sprite;
+  pet.spriteSwitching = true;
+  pet.switchProgress = 0;
+
+  if (newAnim === 'walk') {
+    pet.sprite = 'walk1';
+  } else if (newAnim === 'sleep' || newAnim === 'sit') {
+    pet.sprite = 'idle'; // fallback
+  } else {
+    pet.sprite = 'idle';
+  }
+  pet.anim = newAnim;
+}
+
+// IPC handlers
+window.electronAPI?.onFeed?.(() => {
+  pet.hunger = Math.min(100, pet.hunger + 30);
+  pet.happy = Math.min(100, pet.happy + 10);
 });
 
-// Tray context menu
+window.electronAPI?.onPlay?.(() => {
+  pet.happy = Math.min(100, pet.happy + 25);
+  pet.energy = Math.max(0, pet.energy - 15);
+});
+
+// Context menu
 window.addEventListener('contextmenu', e => {
   e.preventDefault();
   window.electronAPI?.showContextMenu();
 });
 
 function gameLoop() {
-  state.frame++;
   updateBehavior();
   drawPet();
   requestAnimationFrame(gameLoop);
 }
 
-gameLoop();
+// Wait for sprites to load then start
+let loaded = 0;
+function checkLoad() {
+  loaded++;
+  if (loaded >= 3) gameLoop();
+}
+Object.values(sprites).forEach(img => {
+  img.onload = checkLoad;
+  img.onerror = checkLoad; // fallback
+});
+// Also start after timeout
+setTimeout(() => { if (loaded < 3) gameLoop(); }, 2000);
 </script>
 </body>
 </html>
