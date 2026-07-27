@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PICO Pet · 上传照片</title>
+<style>
+  :root {
+    --bg: #faf7f2; --card: #ffffff; --accent: #e07b5a; --accent2: #c96a48;
+    --accent-soft: #fbe8dd; --text: #3d2e28; --text2: #8a7a70; --border: #f0e8df;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  .container { max-width: 860px; margin: 0 auto; padding: 60px 20px; }
+
+  /* Hero */
+  .hero { text-align: center; margin-bottom: 48px; }
+  .hero h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin-bottom: 12px; }
+  .hero p { color: var(--text2); font-size: 0.95rem; max-width: 500px; margin: 0 auto; }
+
+  /* Upload Cards */
+  .upload-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+  }
+  .upload-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 28px 20px;
+    border: 2px dashed var(--border);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .upload-card:hover { border-color: var(--accent); background: #fef9f0; }
+  .upload-card.filled { border-style: solid; border-color: var(--border); }
+  .upload-card .card-icon { font-size: 2.2rem; margin-bottom: 12px; }
+  .upload-card .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+  .upload-card .card-hint { font-size: 0.8rem; color: var(--text2); }
+  .upload-card input { display: none; }
+  .upload-card .status {
+    font-size: 0.8rem; color: var(--accent); margin-top: 10px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .upload-card .status.done { color: #4caf50; }
+  .upload-card .retry-btn {
+    margin-top: 10px; font-size: 0.78rem; color: var(--text2);
+    text-decoration: underline; cursor: pointer;
+  }
+  .upload-card img {
+    max-width: 100%; max-height: 160px; border-radius: 10px; margin-top: 10px;
+    border: 1px solid var(--border);
+  }
+
+  /* Tips */
+  .tips-section { margin-bottom: 40px; }
+  .tips-section h3 {
+    font-size: 1rem; margin-bottom: 16px; text-align: center; color: var(--text);
+  }
+  .tips-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 16px; max-width: 700px; margin: 0 auto;
+  }
+  .tip-card {
+    border-radius: 12px; padding: 16px; border: 1px solid var(--border);
+  }
+  .tip-card.good { background: #f1f8e9; border-color: #c8e6c9; }
+  .tip-card.bad { background: #fff3e0; border-color: #ffe0b2; }
+  .tip-card .tip-label { font-size: 0.8rem; font-weight: 600; margin-bottom: 6px; }
+  .tip-card.good .tip-label { color: #388e3c; }
+  .tip-card.bad .tip-label { color: #e65100; }
+  .tip-card ul { list-style: none; font-size: 0.82rem; color: var(--text2); line-height: 1.8; }
+
+  /* Generate Button */
+  .generate-section { text-align: center; margin-bottom: 60px; }
+  .btn-generate {
+    display: inline-block; padding: 14px 40px; border-radius: 12px;
+    background: #e0e0e0; color: #999; text-decoration: none;
+    font-weight: 600; font-size: 1rem; border: none; cursor: default;
+    transition: all 0.3s; pointer-events: none;
+  }
+  .btn-generate.active {
+    background: var(--accent); color: #fff; cursor: pointer; pointer-events: auto;
+  }
+  .btn-generate.active:hover { background: var(--accent2); }
+  .generate-hint { font-size: 0.82rem; color: var(--text2); margin-top: 10px; }
+
+  /* FAQ */
+  .faq { margin-bottom: 60px; }
+  .faq h3 { text-align: center; font-size: 1rem; margin-bottom: 20px; }
+  .faq-item { border-bottom: 1px solid var(--border); padding: 14px 0; }
+  .faq-item .q { font-weight: 600; font-size: 0.9rem; margin-bottom: 4px; cursor: pointer; color: var(--text); }
+  .faq-item .a { font-size: 0.85rem; color: var(--text2); display: none; line-height: 1.6; }
+  .faq-item.open .a { display: block; }
+
+  footer { text-align: center; padding: 32px; color: var(--text2); font-size: 0.78rem; border-top: 1px solid var(--border); }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>三张照片，让它活在你的桌面上</h1>
+    <p>我们会帮你处理好一切——去背景、生成动画、打包安装。你只管拍照片。</p>
+  </div>
+
+  <!-- Upload Cards -->
+  <div class="upload-cards" id="uploadCards">
+    <div class="upload-card" data-index="0">
+      <div class="card-icon">📸</div>
+      <div class="card-title">正面照</div>
+      <div class="card-hint">来一张正脸，让它看着镜头</div>
+      <div class="tip" style="font-size:0.75rem;color:var(--text2);margin-top:6px;">自然光、眼睛清晰可见</div>
+      <input type="file" accept="image/*">
+    </div>
+    <div class="upload-card" data-index="1">
+      <div class="card-icon">🐱</div>
+      <div class="card-title">侧面照</div>
+      <div class="card-hint">转个身，让我们看到它的侧面</div>
+      <div class="tip" style="font-size:0.75rem;color:var(--text2);margin-top:6px;">站姿最佳，拍到全身轮廓</div>
+      <input type="file" accept="image/*">
+    </div>
+    <div class="upload-card" data-index="2">
+      <div class="card-icon">💤</div>
+      <div class="card-title">趴着 / 坐着</div>
+      <div class="card-hint">拍一张它最放松的样子</div>
+      <div class="tip" style="font-size:0.75rem;color:var(--text2);margin-top:6px;">趴着、坐着、或者正在睡觉</div>
+      <input type="file" accept="image/*">
+    </div>
+  </div>
+
+  <!-- Tips -->
+  <div class="tips-section">
+    <h3>什么样的照片效果最好？</h3>
+    <div class="tips-grid">
+      <div class="tip-card good">
+        <div class="tip-label">✅ 推荐</div>
+        <ul>
+          <li>纯色或简单背景</li>
+          <li>自然光线充足</li>
+          <li>宠物占画面 60% 以上</li>
+          <li>照片清晰不模糊</li>
+        </ul>
+      </div>
+      <div class="tip-card bad">
+        <div class="tip-label">⚠️ 尽量避免</div>
+        <ul>
+          <li>杂乱或复杂背景</li>
+          <li>逆光、光线太暗</li>
+          <li>宠物太小或离太远</li>
+          <li>模糊、运动模糊</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate -->
+  <div class="generate-section">
+    <button class="btn-generate" id="btnGenerate" disabled>🐱 上传 3 张照片后开始生成</button>
+    <div class="generate-hint" id="generateHint">还差 3 张照片</div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="faq">
+    <h3>常见问题</h3>
+    <div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">📷 照片会被怎么处理？</div><div class="a">仅用于生成你的专属桌宠。生成完成后你可以选择是否保留在我们服务器上。</div></div>
+    <div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">🐱 需要什么样的照片？</div><div class="a">纯色背景、光线好、宠物占画面大部分。三张不同角度（正面+侧面+放松姿态）效果最佳。</div></div>
+    <div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">⏱ 多久能做好？</div><div class="a">通常在 3-5 分钟内完成。高峰期可能需要稍等。</div></div>
+    <div class="faq-item"><div class="q" onclick="this.parentElement.classList.toggle('open')">🔄 不满意怎么办？</div><div class="a">可以随时重新上传照片再次生成，不限次数。</div></div>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 2026 PICO Pet · Made with 🖋️ by <a href="https://lanzier.github.io">Mo</a>
+</footer>
+
+<script>
+const files = [null, null, null];
+
+document.querySelectorAll('.upload-card').forEach(card => {
+  const idx = Number(card.dataset.index);
+  const input = card.querySelector('input');
+  const icon = card.querySelector('.card-icon');
+  const title = card.querySelector('.card-title');
+  const hint = card.querySelector('.card-hint');
+  const tip = card.querySelector('.tip');
+
+  card.addEventListener('click', () => input.click());
+  card.addEventListener('dragover', e => { e.preventDefault(); card.style.borderColor = '#e07b5a'; });
+  card.addEventListener('dragleave', () => { if (!files[idx]) card.style.borderColor = ''; });
+  card.addEventListener('drop', e => {
+    e.preventDefault(); card.style.borderColor = '';
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file, idx, card);
+  });
+  input.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0], idx, card);
+  });
+
+  function handleFile(file, idx, card) {
+    if (!file.type.startsWith('image/')) { alert('请上传图片文件'); return; }
+    if (file.size > 10*1024*1024) { alert('图片不能超过 10MB'); return; }
+    files[idx] = file;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      // Replace upload content with preview
+      card.classList.add('filled');
+      icon.style.display = 'none';
+      title.innerHTML = title.textContent + ' <span style="color:#4caf50;font-size:0.8rem;">✓</span>';
+      hint.textContent = file.name;
+
+      // Remove old img/status if any
+      const oldImg = card.querySelector('img');
+      if (oldImg) oldImg.remove();
+      const oldStatus = card.querySelector('.status');
+      if (oldStatus) oldStatus.remove();
+      const oldRetry = card.querySelector('.retry-btn');
+      if (oldRetry) oldRetry.remove();
+
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      card.appendChild(img);
+
+      const status = document.createElement('div');
+      status.className = 'status done';
+      status.textContent = '✓ 已上传';
+      card.appendChild(status);
+
+      const retry = document.createElement('div');
+      retry.className = 'retry-btn';
+      retry.textContent = '重新上传';
+      retry.onclick = (ev) => { ev.stopPropagation(); files[idx]=null; location.reload(); };
+      card.appendChild(retry);
+    };
+    reader.readAsDataURL(file);
+
+    updateButton();
+  }
+});
+
+function updateButton() {
+  const uploaded = files.filter(Boolean).length;
+  const btn = document.getElementById('btnGenerate');
+  const hint = document.getElementById('generateHint');
+  if (uploaded === 3) {
+    btn.classList.add('active');
+    btn.textContent = '🐱 开始生成我的桌宠';
+    btn.disabled = false;
+    hint.textContent = '全部准备好了！点击开始生成';
+  } else {
+    btn.classList.remove('active');
+    btn.textContent = `🐱 上传 ${3 - uploaded} 张照片后开始`;
+    btn.disabled = true;
+    hint.textContent = `还差 ${3 - uploaded} 张照片`;
+  }
+}
+</script>
+</body>
+</html>
