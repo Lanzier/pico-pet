@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin:0; padding:0; user-select:none; -webkit-app-region:drag; }
+  body {
+    background: transparent;
+    overflow: hidden;
+    width: 200px; height: 200px;
+  }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+<canvas id="canvas" width="200" height="200"></canvas>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// Load sprites
+const sprites = {
+  idle: new Image(),
+  walk1: new Image(),
+  walk2: new Image(),
+  sit: new Image(),
+  sleep: new Image()
+};
+
+// Load all sprites (use placeholder colored rects until real sprites ready)
+function loadImages() {
+  for (const key in sprites) {
+    sprites[key].src = `./sprites/${key}.png`;
+  }
+}
+
+// Animation state
+const state = {
+  x: 0, y: 0,
+  frame: 0,
+  anim: 'idle', // idle, walk, sit, sleep
+  frameTimer: 0,
+  actionTimer: 0,
+  idleTimer: 0,
+  // Stats
+  hunger: 80,  // 0-100
+  happy: 80,
+  energy: 80,
+};
+
+// Draw fallback circles until we have real sprites
+function drawPet() {
+  ctx.clearRect(0, 0, 200, 200);
+
+  const { x, y, anim, frame } = state;
+
+  // Body
+  ctx.fillStyle = '#f0b888';
+  ctx.beginPath();
+  ctx.ellipse(x + 100, y + 120, 35, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head
+  ctx.fillStyle = '#f0b888';
+  ctx.beginPath();
+  ctx.ellipse(x + 100, y + 80, 28, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Ears
+  ctx.fillStyle = '#e07b5a';
+  ctx.beginPath();
+  // Left ear
+  ctx.moveTo(x + 75, y + 60);
+  ctx.lineTo(x + 65, y + 30);
+  ctx.lineTo(x + 85, y + 50);
+  ctx.fill();
+  // Right ear
+  ctx.beginPath();
+  ctx.moveTo(x + 125, y + 60);
+  ctx.lineTo(x + 135, y + 30);
+  ctx.lineTo(x + 115, y + 50);
+  ctx.fill();
+
+  // Eyes
+  if (anim === 'sleep') {
+    // Closed eyes
+    ctx.strokeStyle = '#3d2e28';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x + 88, y + 75, 5, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 112, y + 75, 5, 0, Math.PI); ctx.stroke();
+  } else {
+    // Open eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x + 88, y + 75, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 112, y + 75, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#3d2e28';
+    ctx.beginPath(); ctx.arc(x + 88, y + 75, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 112, y + 75, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Nose
+  ctx.fillStyle = '#e07b5a';
+  ctx.beginPath();
+  ctx.ellipse(x + 100, y + 85, 4, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Mouth
+  ctx.strokeStyle = '#3d2e28';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(x + 100, y + 88);
+  ctx.lineTo(x + 100, y + 93);
+  ctx.moveTo(x + 94, y + 91);
+  ctx.quadraticCurveTo(x + 100, y + 96, x + 106, y + 91);
+  ctx.stroke();
+
+  // Tail
+  const tailAngle = Math.sin(Date.now() / 500 + frame) * 0.3;
+  ctx.strokeStyle = '#f0b888';
+  ctx.lineWidth = 6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + 130, y + 110);
+  ctx.quadraticCurveTo(x + 145, y + 100 + Math.sin(tailAngle) * 15, x + 140, y + 85 + Math.sin(tailAngle) * 20);
+  ctx.stroke();
+
+  // Legs
+  if (anim === 'sleep') {
+    // Lying down
+    ctx.fillStyle = '#f0b888';
+    ctx.fillRect(x + 70, y + 145, 25, 12);
+    ctx.fillRect(x + 105, y + 145, 25, 12);
+    // Move body down
+    ctx.fillStyle = '#faf7f2';
+    ctx.fillRect(x + 65, y + 110, 70, 40);
+    // Redraw body
+    ctx.fillStyle = '#f0b888';
+    ctx.beginPath();
+    ctx.ellipse(x + 100, y + 135, 40, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Redraw head
+    ctx.fillStyle = '#f0b888';
+    ctx.beginPath();
+    ctx.ellipse(x + 100, y + 100, 28, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Closed eyes at new position
+    ctx.strokeStyle = '#3d2e28';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x + 88, y + 95, 5, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 112, y + 95, 5, 0, Math.PI); ctx.stroke();
+    // Nose
+    ctx.fillStyle = '#e07b5a';
+    ctx.beginPath();
+    ctx.ellipse(x + 100, y + 105, 4, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Zzz
+    ctx.fillStyle = '#8a7a70';
+    ctx.font = '12px sans-serif';
+    ctx.fillText('z', x + 135, y + 70);
+    ctx.font = '14px sans-serif';
+    ctx.fillText('Z', x + 142, y + 55);
+  } else if (anim === 'sit') {
+    ctx.fillStyle = '#f0b888';
+    ctx.fillRect(x + 75, y + 140, 22, 15);
+    ctx.fillRect(x + 103, y + 140, 22, 15);
+  } else if (anim === 'walk') {
+    const legOffset = Math.sin(frame * 0.3) * 8;
+    ctx.fillStyle = '#f0b888';
+    ctx.fillRect(x + 72, y + 142 + legOffset, 20, 18);
+    ctx.fillRect(x + 108, y + 142 - legOffset, 20, 18);
+  } else {
+    // idle - slight bounce
+    const bounce = Math.sin(frame * 0.05) * 2;
+    ctx.fillStyle = '#f0b888';
+    ctx.fillRect(x + 75, y + 142 + bounce, 22, 20);
+    ctx.fillRect(x + 103, y + 142 + bounce, 22, 20);
+  }
+}
+
+// AI: simple behavior state machine
+function updateBehavior() {
+  state.actionTimer++;
+
+  // Decrease stats over time
+  if (state.actionTimer % 60 === 0) { // every ~1 second
+    state.hunger = Math.max(0, state.hunger - 0.3);
+    state.energy = Math.max(0, state.energy - 0.15);
+    state.happy = Math.max(0, state.happy - 0.1);
+  }
+
+  // Behavior decisions
+  if (state.energy < 20) {
+    state.anim = 'sleep';
+  } else if (state.hunger < 30) {
+    state.anim = 'sit';
+  } else if (state.actionTimer % 300 < 120) {
+    state.anim = 'idle';
+  } else if (state.actionTimer % 300 < 200) {
+    state.anim = 'walk';
+    state.x += 0.5;
+    if (state.x > 100 || state.x < -20) state.x = -20;
+  } else {
+    state.anim = 'sit';
+  }
+}
+
+// Mouse tracking for head/eye follow
+let mouseX = 0, mouseY = 0;
+window.addEventListener('mousemove', e => {
+  mouseX = e.screenX;
+  mouseY = e.screenY;
+});
+
+// Tray context menu
+window.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  window.electronAPI?.showContextMenu();
+});
+
+function gameLoop() {
+  state.frame++;
+  updateBehavior();
+  drawPet();
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
