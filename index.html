@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh">
 <head>
 <meta charset="UTF-8">
@@ -214,13 +214,8 @@
     list-style: none; font-size: 0.85rem; color: var(--text2);
     line-height: 2.1; margin-bottom: 20px;
   }
-  .btn {
-    display: inline-block; padding: 11px 26px; border-radius: 10px;
-    background: var(--accent); color: #fff;
-    text-decoration: none; font-weight: 600; font-size: 0.9rem;
-    border: none; cursor: pointer; transition: background 0.2s;
-  }
-  .btn:hover { background: var(--accent2); }
+  .btn { padding: 11px 26px; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; transition: background 0.2s; }
+  .btn:hover { background: var(--accent2); } .hero-btn { padding: 16px 48px !important; font-size: 1.15rem !important; border-radius: 14px !important; box-shadow: 0 4px 20px rgba(224,123,90,0.25); } 
   .btn-outline {
     background: transparent; border: 1.5px solid var(--accent);
     color: var(--accent);
@@ -245,7 +240,7 @@
     outline: none; transition: border-color 0.2s;
   }
   .waitlist-form input:focus { border-color: var(--accent); }
-  .waitlist-form .btn { min-width: 110px; }
+  .waitlist-form .btn { padding: 11px 26px; border-radius: 10px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem; border: none; cursor: pointer; transition: background 0.2s; }
   .waitlist .thanks {
     display: none; color: var(--accent); margin-top: 14px;
     font-size: 0.9rem; font-weight: 500;
@@ -270,21 +265,7 @@
     上传一张照片，AI 会把它变成一只会在你桌面上散步、眨眼、撒娇的小家伙。
     不只是动画——它会呼吸、有小情绪、活在你的屏幕里。
   </p>
-  <a href="upload.html" class="btn">🐱 抢先体验</a>
-</section>
-
-<section class="upload-section" id="try">
-  <div class="upload-zone" id="uploadZone">
-    <div class="icon">📸</div>
-    <strong>拖拽或点击上传一张照片</strong>
-    <div class="hint">支持 JPG / PNG / WebP，最大 10MB</div>
-    <input type="file" accept="image/*" id="fileInput">
-  </div>
-  <div class="preview" id="preview">
-    <img id="previewImg" src="" alt="">
-    <div class="fileName" id="fileName"></div>
-    <div class="status"><span class="dot"></span>AI 正在生成你的专属桌宠...</div>
-  </div>
+  <a href="upload.html" class="btn hero-btn">🐱 抢先体验</a>
 </section>
 
 <section class="features">
